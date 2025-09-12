@@ -18,11 +18,39 @@ import java.util.List;
 public class InventoryFeedService {
 
     private static final Logger logger = LogManager.getLogger(InventoryFeedService.class);
-
     private final InventoryFeedDao dao = new InventoryFeedDao();
 
-    public boolean writeFileToDb(File csvFile, String processedDir, String errorDir) throws InventoryFeedServiceException {
-        logger.info("Starting writeFileToDb for file: {}", csvFile.getName());
+    
+    public int[] processFilesInDirectory(File inputDir, File processedDir, File errorDir) {
+        File[] files = inputDir.listFiles();
+        if (files == null || files.length == 0) {
+            return new int[]{0, 0};
+        }
+        logger.info("Processing {} files from folder: {}", files.length, inputDir.getAbsolutePath());
+        int successCount = 0;
+        int failureCount = 0;
+
+        for (File file : files) {
+            try {
+                boolean processed = processSingleFile(file, processedDir.getAbsolutePath(), errorDir.getAbsolutePath());
+                if (processed) {
+                    logger.info("File processed successfully: {}", file.getName());
+                    successCount++;
+                } else {
+                    logger.warn("File had validation errors and was moved to error: {}", file.getName());
+                    failureCount++;
+                }
+            } catch (InventoryFeedServiceException e) {
+                logger.error("Service error while processing file: {}", file.getName(), e);
+                failureCount++;
+            }
+        }
+        return new int[]{successCount, failureCount};
+    }
+
+   
+    private boolean processSingleFile(File csvFile, String processedDir, String errorDir) throws InventoryFeedServiceException {
+        logger.info("Starting processSingleFile for file: {}", csvFile.getName());
 
         List<Product> products = new ArrayList<>();
         List<String[]> rows;
@@ -39,7 +67,6 @@ public class InventoryFeedService {
                 throw new InventoryFeedServiceException("INV-SVC-400.csvReadFailure", e);
             }
 
-            // Validate all rows first – if ANY invalid product found, rollback the entire file
             boolean validationFailed = false;
             for (int i = 1; i < rows.size(); i++) {
                 String[] row = rows.get(i);
@@ -58,7 +85,7 @@ public class InventoryFeedService {
             }
 
             if (validationFailed) {
-                logger.error("File {} contains invalid records. Skipping DB insert and rolling back.", csvFile.getName());
+                logger.error("File {} contains invalid records. Skipping DB insert.", csvFile.getName());
                 FileMoverUtil.moveFile(csvFile, Paths.get(errorDir, csvFile.getName()), "Validation failure");
                 return false;
             }
@@ -92,7 +119,7 @@ public class InventoryFeedService {
             throw new InventoryFeedServiceException("INV-SVC-500.unexpected", e);
         }
 
-        logger.info("Completed writeFileToDb for file: {}", csvFile.getName());
+        logger.info("Completed processSingleFile for file: {}", csvFile.getName());
         return success;
     }
 }

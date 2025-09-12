@@ -6,9 +6,8 @@ import com.litmus7.inventoryfeedv1.dto.Response;
 
 public class InventoryFeedClient {
     public static void main(String[] args) {
-        String rootFolder = "inventory-feed";
         InventoryFeedController controller = new InventoryFeedController();
-        Response<Integer> response = controller.writeCsvFilestoDB(rootFolder);
+        Response<Integer> response = controller.writeCsvFilestoDB();
 
         int statusCode = response.getStatusCode();
         Integer processedCount = response.getData();

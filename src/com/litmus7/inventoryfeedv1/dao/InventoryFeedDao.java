@@ -45,7 +45,7 @@ public class InventoryFeedDao {
                 int totalRowsAffected = Arrays.stream(result).sum();
                 logger.info("Batch insert executed. Total rows affected: {}", totalRowsAffected);
 
-                // Check if all inserts were successful (none negative)
+                // Check if all inserts were successful
                 boolean failedInsertExists = Arrays.stream(result).anyMatch(n -> n <= 0);
                 if (!failedInsertExists) {
                     connection.commit();
